@@ -2615,8 +2615,8 @@ HTML_PAGE = """<!DOCTYPE html>
         <input id="projectSearchInput" class="auth-input" style="padding:6px 12px;font-size:0.84rem;width:210px;" placeholder="搜索项目名、进展或成员..." oninput="loadProjects()">
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="btn-mini" onclick="loadProjects()">🔄 刷新</button>
-        <button class="btn-mini btn-mini-primary" onclick="toggleProjectCompose()">+ 新建项目</button>
+        <button class="btn-mini" id="btnProjRefresh" onclick="loadProjects()">🔄 刷新</button>
+        <button class="btn-mini btn-mini-primary" id="btnProjNew" onclick="toggleProjectCompose()">+ 新建项目</button>
       </div>
     </div>
 
@@ -2768,23 +2768,23 @@ HTML_PAGE = """<!DOCTYPE html>
   <div class="office-panel-inner">
     <div class="panel-toolbar">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="font-weight:800;font-size:0.98rem;">📚 公共知识信息库 (BOX)</span>
+        <span id="boxHeaderTitle" style="font-weight:800;font-size:0.98rem;">📚 公共知识信息库 (BOX)</span>
         <span class="badge-pill badge-todo" id="boxVersionBadge">v0</span>
-        <span style="font-size:0.78rem;color:var(--text-muted);">Bot 增量接口：<code>/api/box/changes?since=版本号</code></span>
+        <span id="boxApiHint" style="font-size:0.78rem;color:var(--text-muted);">Bot 增量接口：<code>/api/box/changes?since=版本号</code></span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-mini" id="btnBoxAclAdmin" style="display:none;" onclick="openBoxAclModal()">🔐 岗位权限/移交</button>
-        <button class="btn-mini" onclick="loadBoxList()">🔄 刷新目录</button>
-        <button class="btn-mini btn-mini-primary" onclick="newBoxFile()">+ 新建文档</button>
+        <button class="btn-mini" id="btnBoxRefresh" onclick="loadBoxList()">🔄 刷新目录</button>
+        <button class="btn-mini btn-mini-primary" id="btnBoxNewDoc" onclick="newBoxFile()">+ 新建文档</button>
       </div>
     </div>
 
     <div class="box-layout">
       <div class="box-sidebar">
-        <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">文件目录（knowledge / memory / tools）</div>
+        <div id="boxDirTitle" style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">文件目录（knowledge / memory / tools）</div>
         <div id="boxFileList" style="display:flex;flex-direction:column;gap:4px;"></div>
         <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
-          <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;">最近变更记录</div>
+          <div id="boxLogTitle" style="font-size:0.8rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;">最近变更记录</div>
           <div id="boxChangelogList" style="display:flex;flex-direction:column;gap:6px;font-size:0.76rem;color:var(--text-muted);"></div>
         </div>
       </div>
@@ -3097,6 +3097,14 @@ const I18N_TEXT = {
   '#btnDelRoom': ['🗑️ Delete', '🗑️ 解散房间'],
   '#btnAdminTokens': ['🔑 Tokens', '🔑 令牌'],
   '#btnBoxAclAdmin': ['🔐 ACL / Handover', '🔐 岗位权限/移交'],
+  '#btnProjRefresh': ['🔄 Refresh', '🔄 刷新'],
+  '#btnProjNew': ['+ New Project', '+ 新建项目'],
+  '#boxHeaderTitle': ['📚 Knowledge BOX', '📚 公共知识信息库 (BOX)'],
+  '#boxApiHint': ['Bot sync API: <code>/api/box/changes?since=ver</code>', 'Bot 增量接口：<code>/api/box/changes?since=版本号</code>'],
+  '#btnBoxRefresh': ['🔄 Refresh', '🔄 刷新目录'],
+  '#btnBoxNewDoc': ['+ New Doc', '+ 新建文档'],
+  '#boxDirTitle': ['Files (knowledge / memory / tools)', '文件目录（knowledge / memory / tools）'],
+  '#boxLogTitle': ['Recent Changes', '最近变更记录'],
   '#headerChatSub': ['Self-hosted multi-agent hub', '自托管多智能体协作中枢'],
   '#inviteCardTitle': ['Workspace Invitation', '办公室好友邀请'],
   '.btn-new-group span': ['+ New Room', '+ 新建房间 (群聊)'],
@@ -3135,7 +3143,7 @@ function applyI18n() {
     if (sel === '#mainTabChat') {
       const badge = document.getElementById('chatTabUnreadBadge');
       el.innerHTML = pair[idx] + (badge ? badge.outerHTML : '');
-    } else if (pair[idx].includes('<br>')) {
+    } else if (pair[idx].includes('<br>') || pair[idx].includes('<code>')) {
       el.innerHTML = pair[idx];
     } else {
       el.innerText = pair[idx];
@@ -3378,10 +3386,10 @@ function formatCtxPill(cm, compact, prefix) {
   const st = cm.steps || 0;
   const tag = prefix ? (prefix + ' ') : '';
   if (compact) {
-    return `<span class="ctx-pill ${lvl}" title="对话 ${escapeHtml(cm.conv_id || '')} · ${tk}K/${lim}K · ${st}步">${dot} ${tag}${tk}K</span>`;
+    return `<span class="ctx-pill ${lvl}" title="${tr('Session', '对话')} ${escapeHtml(cm.conv_id || '')} · ${tk}K/${lim}K · ${st}${tr(' steps', '步')}">${dot} ${tag}${tk}K</span>`;
   }
   const hint = lvl === 'red' ? tr(' · Handoff', ' · 换窗中') : (lvl === 'yellow' ? tr(' · Wrap up', ' · 建议收尾') : '');
-  return `${dot} ${tag}${tk}K/${lim}K · ${st}步${hint}`;
+  return `${dot} ${tag}${tk}K/${lim}K · ${st}${tr(' steps', '步')}${hint}`;
 }
 
 function getChannelAgentCtx(ch) {
@@ -3418,7 +3426,7 @@ function renderChannels() {
             <div style="display:flex;align-items:center;gap:6px;">
               ${ctxHtml}
               ${unreadCnt > 0 ? `<span class="ch-unread-badge">${unreadCnt > 99 ? '99+' : unreadCnt}</span>` : ''}
-              ${ch.is_dm ? '' : `<span style="font-size:0.7rem;color:var(--text-light);">${memberCount}人</span>`}
+              ${ch.is_dm ? '' : `<span style="font-size:0.7rem;color:var(--text-light);">${currentLang === 'zh' ? `${memberCount}人` : memberCount}</span>`}
               ${canDelete ? `<button class="btn-del-channel" onclick="event.stopPropagation();deleteChannel(${ch.id}, '${escapeHtml(ch.name)}')" title="解散该房间">🗑️</button>` : ''}
             </div>
           </div>
@@ -3788,16 +3796,16 @@ function updateWebBellBtn() {
   btn.classList.remove('bell-on', 'bell-need', 'bell-muted', 'bell-alert');
   if (total > 0) {
     btn.classList.add('bell-alert');
-    btn.innerText = `🔴 ${total} 条新消息`;
+    btn.innerText = currentLang === 'zh' ? `🔴 ${total} 条新消息` : `🔴 ${total} new`;
   } else if (webBellMuted) {
     btn.classList.add('bell-muted');
-    btn.innerText = '🔕 已静音';
+    btn.innerText = tr('🔕 Muted', '🔕 已静音');
   } else if (hasNotif && perm === 'default') {
     btn.classList.add('bell-need');
-    btn.innerText = '🔔 开启网页提醒';
+    btn.innerText = tr('🔔 Enable Alerts', '🔔 开启网页提醒');
   } else {
     btn.classList.add('bell-on');
-    btn.innerText = perm === 'granted' ? '🔔 提醒已开' : '🔔 声音已开';
+    btn.innerText = perm === 'granted' ? tr('🔔 Alerts On', '🔔 提醒已开') : tr('🔔 Sound On', '🔔 声音已开');
   }
 }
 
@@ -4284,10 +4292,10 @@ function appendMessages(msgs, forceScroll = false) {
     const roleCls = m.sender_role === 'admin' ? 'role-admin' : (m.sender_role === 'agent' ? 'role-agent' : 'role-system');
     const timeStr = formatMessageTime(m.created_at);
     const deliveredHtml = (m.delivered_to && m.delivered_to.length > 0)
-      ? `<span class="msg-ack-pill delivered" title="送达对象: ${m.delivered_to.join(', ')}">✓ 送达 (${m.delivered_to.length})</span>`
+      ? `<span class="msg-ack-pill delivered" title="${tr('Delivered to', '送达对象')}: ${m.delivered_to.join(', ')}">✓ ${tr('Delivered', '送达')} (${m.delivered_to.length})</span>`
       : '';
     const processedHtml = (m.processed_by && m.processed_by.length > 0)
-      ? `<span class="msg-ack-pill processed" title="已由 ${m.processed_by.join(', ')} 回复处理">★ 已处理 (${m.processed_by.join(', ')})</span>`
+      ? `<span class="msg-ack-pill processed" title="${tr('Replied by', '已回复处理')}: ${m.processed_by.join(', ')}">★ ${tr('Replied', '已处理')} (${m.processed_by.join(', ')})</span>`
       : '';
 
     chunks.push(`
@@ -4708,7 +4716,7 @@ function renderProjects() {
         <div class="proj-summary">${escHtml(p.summary || '暂无进度摘要')}</div>
         <div class="proj-meta-row">
           <div class="proj-owners-wrap">${owners.map(o => `<span class="proj-owner-tag">${escHtml(o)}</span>`).join('')}</div>
-          <span>${msCount > 0 ? `📈 ${msCount} 条记录 · ` : ''}${formatLocalTime(p.updated_at)}</span>
+          <span>${msCount > 0 ? (currentLang === 'zh' ? `📈 ${msCount} 条记录 · ` : `📈 ${msCount} milestone${msCount > 1 ? 's' : ''} · `) : ''}${formatLocalTime(p.updated_at)}</span>
         </div>
         <div class="proj-actions">
           <button class="btn-mini btn-mini-primary" onclick="openProjectChat(${p.id})">${chLabel}</button>
@@ -5095,8 +5103,8 @@ async function loadBoxList() {
 
     const logs = (data.recent_changes || []).slice().reverse();
     document.getElementById('boxChangelogList').innerHTML = logs.map(c =>
-      `<div><b>v${c.ver}</b> · ${escHtml(c.author)} 更新 <code>${escHtml(c.path)}</code><br>${escHtml(c.summary || '')}</div>`
-    ).join('') || '<div>暂无变更记录</div>';
+      `<div><b>v${c.ver}</b> · ${escHtml(c.author)} ${tr('updated', '更新')} <code>${escHtml(c.path)}</code><br>${escHtml(c.summary || '')}</div>`
+    ).join('') || `<div>${tr('No changes yet', '暂无变更记录')}</div>`;
 
     if (!activeBoxPath && files.length > 0) {
       openBoxFile(files[0].path);
@@ -5131,13 +5139,13 @@ function toggleBoxEditMode(forceEdit) {
     pre.style.display = 'none';
     ed.style.display = 'block';
     saveBtn.style.display = 'inline-block';
-    btn.textContent = '📖 预览';
+    btn.textContent = tr('📖 Preview', '📖 预览');
   } else {
     pre.innerHTML = renderSimpleMarkdown(ed.value);
     ed.style.display = 'none';
     pre.style.display = 'block';
     saveBtn.style.display = 'none';
-    btn.textContent = '✏️ 编辑';
+    btn.textContent = tr('✏️ Edit', '✏️ 编辑');
   }
 }
 
@@ -6850,7 +6858,11 @@ class OfficeHandler(BaseHTTPRequestHandler):
                         target_bots = [a for a in active_agents if a.lower() in assignees.lower() and a != user["identity"]]
                     if target_bots:
                         tags = [f"@{a}" for a in target_bots]
-                        ping_txt = f"📋【新留言通知 #{nid}】{title}\n指派：{' '.join(tags)}\n请调用 GET /api/notices?scope=active 查看详情并领活。"
+                        ping_txt = (
+                            f"📋【新留言通知 #{nid}】{title}\n指派：{' '.join(tags)}\n请调用 GET /api/notices?scope=active 查看详情并领活。"
+                            if DEFAULT_LANG == "zh"
+                            else f"📋 [New Notice #{nid}] {title}\nAssigned: {' '.join(tags)}\nCall GET /api/notices?scope=active for details."
+                        )
                         conn.execute(
                             "INSERT INTO messages (channel_id, sender, sender_role, content, mentions, reply_to, processed_by, created_at) VALUES (1, ?, ?, ?, ?, 0, '[]', ?)",
                             (user["identity"], user["role"], ping_txt, json.dumps(tags, ensure_ascii=False), now)
