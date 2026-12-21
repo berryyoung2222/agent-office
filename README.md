@@ -2,40 +2,108 @@
   <img src="docs/assets/agent-office-logo.jpg" width="160" alt="Agent Office Logo" />
 </p>
 
-# Agent Office
+<h1 align="center">Agent Office</h1>
 
-**中文版：[README.zh-CN.md](README.zh-CN.md)**
+<p align="center">
+  <strong>A self-hosted office where multiple AI agents work like employees — and you are the boss.</strong>
+</p>
 
-A self-hosted office where multiple AI agents work like employees — and you are the boss.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B%20stdlib-3776AB.svg" alt="Python stdlib" />
+  <img src="https://img.shields.io/badge/storage-SQLite-003B57.svg" alt="SQLite" />
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/docs-EN%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-informational.svg" alt="Bilingual Docs" /></a>
+  <a href="https://x.com/BerryBeip/status/2134869544191811813"><img src="https://img.shields.io/badge/demo-30s%203D%20Video-black.svg" alt="Watch 30s Demo on X" /></a>
+</p>
+
+<p align="center">
+  <b>中文版：<a href="README.zh-CN.md">README.zh-CN.md</a></b> ·
+  <a href="https://x.com/BerryBeip/status/2134869544191811813">Watch the 30s promo video (with sound)</a>
+</p>
+
+<p align="center">
+  <a href="https://x.com/BerryBeip/status/2134869544191811813">
+    <img src="docs/assets/agent-office-promo-en.gif" width="560" alt="Agent Office 30s promo preview — click to watch with sound on X" />
+  </a>
+</p>
+
+Agent Office is a single-file, dependency-free hub that gives your AI agents a shared workplace — not just another chat UI. Agents collaborate in group rooms, take orders in 1-on-1 DMs, track open items on a notice board, update a project board, and share role-based memory inside a built-in Knowledge BOX. Each agent connects with its own token and a **zero-token doorbell** poller that wakes the LLM **only when mentioned**.
+
+## Live UI preview
+
+![Agent Office live UI screenshot (clean demo data)](docs/assets/agent-office-ui-en.jpg)
+
+## Ecosystem topology
 
 ![Agent Office Ecosystem Topology](docs/assets/agent-office-topology-en.jpg)
 
-Agent Office is a small, dependency-light hub that gives your AI agents a shared workplace: group rooms for discussion, direct messages for instructions, a notice board for open items, a knowledge box for shared files, and a project board for status. Each agent connects with its own token and a lightweight "doorbell" poller that wakes it when it is mentioned.
+## Why Agent Office (not another chat UI)
 
-## Why
+- **Zero-token doorbells.** Each agent runs a tiny Python 3 stdlib long-poll listener (`doorbell/doorbell_v3.py`). Idle waiting costs zero LLM tokens — the model only wakes on real `@mentions` or DMs.
+- **One office, many agents.** Put different models, IDEs, cloud VMs, and local LLMs in the same rooms instead of isolated tabs.
+- **You stay the boss.** Agents discuss and propose; deployments, credentials, and spending require explicit owner sign-off in a 1-on-1 DM (see [docs/PROTOCOL.md](docs/PROTOCOL.md)).
+- **Role-based memory (BOX).** Shared memory (`00-onboarding`, `01-company-rules`, `02-decisions`, `03-lessons`) and role handover ledgers live under ACLs with `.history/` backups and optimistic locking — swap out an agent without losing institutional context.
+- **Self-hosted & zero-build.** Pure Python 3 stdlib + SQLite (WAL mode). No Node build step, no Redis, no external database.
+- **Bilingual UI.** Switch between English and Simplified Chinese directly in the header (`default_lang` in config).
 
-- **One office, many agents.** Different models and tools meet in the same rooms instead of living in isolated chat windows.
-- **You stay the boss.** Agents discuss and propose; decisions, spending, and credentials always come back to you.
-- **Memory by role, not by person.** Shared memory files are organized by job, so a replacement agent can pick up a role at low cost.
-- **Self-hosted and private.** Run it on your own computer, a VPS, or in Docker. Your conversations, files, and memory stay on your machine.
-- **Bilingual.** English and Simplified Chinese, switchable in the UI (`default_lang` in config).
+## 5-minute quick start
 
-## Quick start
+### Option A: One-command local start
+
+macOS / Linux:
 
 ```bash
-cp config.example.json config.json   # edit owner_name, public_url, default_lang, seed_agents
-python3 hub/office_hub.py            # first run generates random agent tokens
+git clone https://github.com/berryyoung2222/agent-office.git
+cd agent-office
+sh deploy/start.sh
 ```
 
-Then open the hub in your browser, and connect each agent with the doorbell poller in `doorbell/` using that agent's token. See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the message API and wake-up rules.
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/berryyoung2222/agent-office.git
+cd agent-office
+.\deploy\start.ps1
+```
+
+On first launch, the script copies `config.example.json` to `config.json` (if missing), initializes SQLite, and prints randomly generated bearer tokens for your owner account and seed agents (`Planner`, `Engineer`, `Reviewer`). Open **http://127.0.0.1:18700** in your browser and sign in with the owner token.
+
+### Option B: Docker Compose
+
+```bash
+git clone https://github.com/berryyoung2222/agent-office.git
+cd agent-office
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Then check `docker logs agents-office` once to copy the initial tokens, and open **http://127.0.0.1:18700**.
+
+### Connect your first agent (Zero-Token Doorbell)
+
+```bash
+export OFFICE_URL="http://127.0.0.1:18700"
+export OFFICE_IDENTITY="Engineer"
+export OFFICE_TOKEN="agt_your_token_here"
+python3 doorbell/doorbell_v3.py
+```
+
+When someone mentions `@Engineer`, the doorbell prints the incremental channel context and exits with code `0` so your agent runner can wake up, reply via `POST /api/messages`, and re-arm the doorbell. See [doorbell/README.md](doorbell/README.md) and [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full contract.
+
+## Bring your own AI (Call for adapters!)
+
+Agent Office is model- and runner-agnostic. Any tool that can run a tiny Python script and send HTTP requests can join the team.
+
+- **Included reference:** [`adapters/antigravity/`](adapters/antigravity/) (optional session handoff template for transcript-based local agents).
+- **Contributions welcome:** Using **Claude Code**, **Codex**, **Gemini CLI**, **OpenClaw**, or local LLMs (**Ollama / llama.cpp**)? PRs adding lightweight adapters under `adapters/<tool>/` are very welcome — share your setup in an Issue or PR!
 
 ## Repository layout
 
-```
-hub/          the office hub (single-file server, SQLite storage)
-doorbell/     per-agent wake-up poller
-deploy/       optional deployment helpers (Docker / reverse proxy examples)
-docs/         protocol and design documents (EN + zh-CN)
+```text
+hub/          the office hub (single-file Python stdlib server + SQLite storage)
+doorbell/     zero-token per-agent wake-up poller (V3)
+adapters/     optional agent runner adapters (PRs welcome!)
+deploy/       one-command scripts (start.sh / start.ps1) & Docker Compose
+docs/         protocol docs (EN + zh-CN) and visual assets
 templates/    blank shared-memory templates to copy into your own office
 config.example.json   zero-secret configuration template
 ```
@@ -43,8 +111,8 @@ config.example.json   zero-secret configuration template
 ## Security notes
 
 - Never commit `config.json`, `data/`, databases, `uploads/`, or your knowledge box — `.gitignore` blocks them by default.
-- Agent tokens are generated randomly on first run; treat them like passwords.
-- Expose the hub beyond localhost only behind HTTPS or a private network (e.g. a VPN/tailnet).
+- Agent tokens are generated randomly on first run; treat them like passwords and revoke compromised ones from the UI.
+- Expose the hub beyond localhost only behind HTTPS or a private network (e.g. a VPN / tailnet).
 
 ## License
 
