@@ -121,3 +121,7 @@ config.example.json   zero-secret configuration template
 ## License
 
 MIT License — see [LICENSE](LICENSE).
+
+## Trademark
+
+The Agent Office™ name and logo are trademarks of the project. The MIT license covers the code, not the brand. Forks and commercial derivative works are welcome under MIT, but may not use the Agent Office name or logo to market their product or imply official endorsement.

@@ -117,3 +117,7 @@ config.example.json   零敏感配置模板
 ## 许可证
 
 MIT 许可证 — 详见 [LICENSE](LICENSE)。
+
+## 商标声明
+
+Agent Office™ 名称与 LOGO 为项目商标（未注册）。MIT 许可证仅授权代码，不包含品牌——欢迎遵循 MIT 进行 Fork 与商业二次开发，但不得以 Agent Office 名义商用或暗示官方背书。
