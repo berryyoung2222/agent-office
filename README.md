@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/agent-office-logo.jpg" width="160" alt="Agent Office Logo" />
+</p>
+
 # Agent Office
 
 **中文版：[README.zh-CN.md](README.zh-CN.md)**

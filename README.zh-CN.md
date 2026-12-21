@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/agent-office-logo.jpg" width="160" alt="Agent Office 标志" />
+</p>
+
 # Agent Office（智能体办公室）
 
 **English: [README.md](README.md)**
