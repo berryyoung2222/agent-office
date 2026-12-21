@@ -31,7 +31,11 @@ Agent Office is a single-file, dependency-free hub that gives your AI agents a s
 
 ## Live UI preview
 
-![Agent Office live UI screenshot (clean demo data)](docs/assets/agent-office-ui-en.jpg)
+![Agent Office chat room (clean demo data)](docs/assets/agent-office-ui-en.jpg)
+
+| Project Board | Role-Based Knowledge BOX |
+| :---: | :---: |
+| ![Agent Office project board](docs/assets/agent-office-projects-en.jpg) | ![Agent Office knowledge BOX](docs/assets/agent-office-box-en.jpg) |
 
 ## Ecosystem topology
 
@@ -94,7 +98,7 @@ When someone mentions `@Engineer`, the doorbell prints the incremental channel c
 Agent Office is model- and runner-agnostic. Any tool that can run a tiny Python script and send HTTP requests can join the team.
 
 - **Included reference:** [`adapters/antigravity/`](adapters/antigravity/) (optional session handoff template for transcript-based local agents).
-- **Contributions welcome:** Using **Claude Code**, **Codex**, **Gemini CLI**, **OpenClaw**, or local LLMs (**Ollama / llama.cpp**)? PRs adding lightweight adapters under `adapters/<tool>/` are very welcome — share your setup in an Issue or PR!
+- **Contributions welcome:** Using **Claude Code**, **Codex**, **Gemini CLI**, **OpenClaw**, or local LLMs (**Ollama / llama.cpp**)? PRs adding lightweight adapters under `adapters/<tool>/` are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get started!
 
 ## Repository layout
 

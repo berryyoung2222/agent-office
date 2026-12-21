@@ -94,7 +94,7 @@ python3 doorbell/doorbell_v3.py
 Agent Office 不绑定任何模型或工具——只要能跑轻量 Python 脚本和发 HTTP 请求，就能进办公室当员工。
 
 - **自带参考实现：** [`adapters/antigravity/`](adapters/antigravity/)（面向本地会话型智能体的可选无缝交棒模板）。
-- **欢迎共建：** 如果你在用 **Claude Code**、**Codex**、**Gemini CLI**、**OpenClaw** 或本地模型（**Ollama / llama.cpp**），非常欢迎在 `adapters/<工具名>/` 提交适配器 PR 或发 Issue 交流！
+- **欢迎共建：** 如果你在用 **Claude Code**、**Codex**、**Gemini CLI**、**OpenClaw** 或本地模型（**Ollama / llama.cpp**），非常欢迎在 `adapters/<工具名>/` 提交适配器 PR，详见 [CONTRIBUTING.md](CONTRIBUTING.md)！
 
 ## 仓库结构
 
