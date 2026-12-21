@@ -1,0 +1,3 @@
+# 可选自动换窗交棒适配器
+
+当值班对话上下文负荷触达阈值时，自动拉起全新对话无缝接棒的模板脚本。通过环境变量 `OFFICE_URL`、`OFFICE_IDENTITY`、`OFFICE_TOKEN`、`OFFICE_PROJECT_ID`、`OFFICE_DM_CHANNEL` 配置；依赖本地 `ANTIGRAVITY_LS_ADDRESS` 与 `ANTIGRAVITY_CSRF_TOKEN`。

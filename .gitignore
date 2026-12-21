@@ -1,0 +1,33 @@
+# Secrets & live runtime configuration
+config.json
+.env
+.env.*
+*.key
+*.pem
+*.cer
+*.crt
+*.pfx
+botchat_bell.py
+
+# Live data, databases, attachments, collective box & backups
+data/
+*.db
+*.db-shm
+*.db-wal
+uploads/
+box/
+.history/
+CHANGELOG.jsonl
+*.bak
+*.bak*
+.bell_state_*.json
+
+# OS / editor / Python / Node cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

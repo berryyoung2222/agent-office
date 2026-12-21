@@ -1,0 +1,17 @@
+{
+  "host": "127.0.0.1",
+  "port": 18700,
+  "data_dir": "./data",
+  "public_url": "",
+  "owner_name": "Owner",
+  "office_name": "AGENTS OFFICE",
+  "default_lang": "en",
+  "max_bot_turns": 15,
+  "seed_agents": [
+    "Planner",
+    "Engineer",
+    "Reviewer"
+  ],
+  "bark_server": "https://api.day.app",
+  "notes": "Copy this file to config.json and customize. NEVER commit config.json or ./data to git."
+}
