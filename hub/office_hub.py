@@ -261,6 +261,230 @@ def _list_box_files():
             })
     return files
 
+
+def _escape_like(text):
+    return str(text or "").replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _safe_box_prefix(raw):
+    s = str(raw or "").replace("\\", "/").strip().strip("/")
+    if not s:
+        return ""
+    parts = [p for p in s.split("/") if p]
+    if ".." in parts or any(p.startswith(".") for p in parts):
+        return None
+    base_real = os.path.realpath(BOX_DIR)
+    target_abs = os.path.realpath(os.path.join(base_real, "/".join(parts)))
+    if not (target_abs == base_real or target_abs.startswith(base_real + os.sep)):
+        return None
+    return "/".join(parts)
+
+
+def _ensure_box_fts(conn):
+    conn.execute("""
+    CREATE VIRTUAL TABLE IF NOT EXISTS box_fts USING fts5(
+        path UNINDEXED,
+        content,
+        tokenize='trigram'
+    )
+    """)
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS box_fts_meta (
+        path TEXT PRIMARY KEY,
+        mtime REAL NOT NULL,
+        size INTEGER NOT NULL
+    )
+    """)
+
+
+def _index_box_file(conn, rel_path, content=None, full_path=None):
+    rel_clean, target_abs = _safe_box_path(rel_path)
+    if not target_abs:
+        return False
+    fp = full_path or target_abs
+    if not os.path.isfile(fp):
+        _delete_box_index(conn, rel_clean)
+        return False
+    if content is None:
+        try:
+            with open(fp, "r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except Exception:
+            return False
+    st = os.stat(fp)
+    _ensure_box_fts(conn)
+    with conn:
+        conn.execute("DELETE FROM box_fts WHERE path = ?", (rel_clean,))
+        conn.execute("INSERT INTO box_fts (path, content) VALUES (?, ?)", (rel_clean, content))
+        conn.execute(
+            "INSERT OR REPLACE INTO box_fts_meta (path, mtime, size) VALUES (?, ?, ?)",
+            (rel_clean, float(st.st_mtime), int(st.st_size)),
+        )
+    return True
+
+
+def _delete_box_index(conn, rel_path):
+    if not rel_path:
+        return
+    _ensure_box_fts(conn)
+    with conn:
+        conn.execute("DELETE FROM box_fts WHERE path = ?", (rel_path,))
+        conn.execute("DELETE FROM box_fts_meta WHERE path = ?", (rel_path,))
+
+
+def _sync_box_fts(full_rebuild=False):
+    conn = get_db()
+    indexed = 0
+    removed = 0
+    try:
+        _ensure_box_fts(conn)
+        with box_lock:
+            disk_files = _list_box_files()
+        base_real = os.path.realpath(BOX_DIR)
+        disk_map = {}
+        for f in disk_files:
+            rel = f["path"]
+            full = os.path.join(base_real, rel)
+            if os.path.isfile(full):
+                st = os.stat(full)
+                disk_map[rel] = (full, float(st.st_mtime), int(st.st_size))
+
+        if full_rebuild:
+            with conn:
+                conn.execute("DELETE FROM box_fts")
+                conn.execute("DELETE FROM box_fts_meta")
+            existing = {}
+        else:
+            existing = {
+                r["path"]: (float(r["mtime"]), int(r["size"]))
+                for r in conn.execute("SELECT path, mtime, size FROM box_fts_meta").fetchall()
+            }
+
+        orphans = [p for p in existing.keys() if p not in disk_map]
+        if orphans:
+            with conn:
+                for p in orphans:
+                    conn.execute("DELETE FROM box_fts WHERE path = ?", (p,))
+                    conn.execute("DELETE FROM box_fts_meta WHERE path = ?", (p,))
+            removed = len(orphans)
+
+        for rel, (full, mtime, size) in disk_map.items():
+            prev = existing.get(rel)
+            if prev is not None and abs(prev[0] - mtime) < 1e-6 and prev[1] == size:
+                continue
+            try:
+                with open(full, "r", encoding="utf-8", errors="replace") as fp:
+                    content = fp.read()
+            except Exception:
+                continue
+            with conn:
+                conn.execute("DELETE FROM box_fts WHERE path = ?", (rel,))
+                conn.execute("INSERT INTO box_fts (path, content) VALUES (?, ?)", (rel, content))
+                conn.execute(
+                    "INSERT OR REPLACE INTO box_fts_meta (path, mtime, size) VALUES (?, ?, ?)",
+                    (rel, mtime, size),
+                )
+            indexed += 1
+
+        total = int(conn.execute("SELECT COUNT(*) AS c FROM box_fts_meta").fetchone()["c"])
+        return {"indexed": indexed, "removed": removed, "total_indexed": total}
+    finally:
+        conn.close()
+
+
+def _make_box_snippet(content, query, radius=60):
+    text = str(content or "")
+    idx = text.lower().find(query.lower())
+    if idx < 0:
+        return text[:120].replace("\n", " ").strip()
+    start = max(0, idx - radius)
+    end = min(len(text), idx + len(query) + radius)
+    prefix = "..." if start > 0 else ""
+    suffix = "..." if end < len(text) else ""
+    hit = text[idx:idx + len(query)]
+    seg = text[start:idx] + "[" + hit + "]" + text[idx + len(query):end]
+    return (prefix + seg + suffix).replace("\r", "").replace("\n", " ").strip()
+
+
+def _search_box_fts(conn, user, query, prefix="", limit=20):
+    q = str(query or "").strip()
+    if not q:
+        return None, (400, "Query parameter 'q' is required")
+    pfx = _safe_box_prefix(prefix)
+    if pfx is None:
+        return None, (400, "Invalid prefix path")
+    try:
+        lim = max(1, min(int(limit or 20), 50))
+    except Exception:
+        lim = 20
+
+    _ensure_box_fts(conn)
+    max_scan = 500
+    pfx_sql = ""
+    pfx_params = []
+    if pfx:
+        pfx_sql = " AND (path = ? OR path LIKE ? ESCAPE '\\')"
+        pfx_params = [pfx, _escape_like(pfx) + "/%"]
+
+    if len(q) >= 3:
+        mode = "fts5_trigram"
+        fts_q = '"' + q.replace('"', '""') + '"'
+        sql = (
+            "SELECT path, snippet(box_fts, 1, '[', ']', '...', 24) AS snip "
+            "FROM box_fts WHERE box_fts MATCH ?" + pfx_sql +
+            " ORDER BY bm25(box_fts) LIMIT ?"
+        )
+        rows = conn.execute(sql, [fts_q] + pfx_params + [max_scan]).fetchall()
+    else:
+        mode = "like_escaped"
+        like_pat = "%" + _escape_like(q) + "%"
+        sql = (
+            "SELECT path, content FROM box_fts WHERE content LIKE ? ESCAPE '\\'" + pfx_sql +
+            " ORDER BY path LIMIT ?"
+        )
+        rows = conn.execute(sql, [like_pat] + pfx_params + [max_scan]).fetchall()
+
+    with box_lock:
+        logs = _read_box_changelog()
+    ver_map = _build_box_ver_map(logs)
+
+    results = []
+    stale_paths = []
+    for row in rows:
+        raw_p = str(row["path"] or "")
+        rel_clean, full_abs = _safe_box_path(raw_p)
+        if not full_abs or not os.path.isfile(full_abs):
+            stale_paths.append(raw_p)
+            continue
+        ok, _ = check_box_permission(conn, user, rel_clean, "read")
+        if not ok:
+            continue
+        if mode == "fts5_trigram":
+            snip = str(row["snip"] or "").replace("\r", "").replace("\n", " ").strip()
+        else:
+            snip = _make_box_snippet(row["content"], q)
+        results.append({
+            "path": rel_clean,
+            "ver": ver_map.get(rel_clean, 0),
+            "snippet": snip,
+        })
+        if len(results) >= lim:
+            break
+
+    if stale_paths:
+        with conn:
+            for sp in stale_paths:
+                conn.execute("DELETE FROM box_fts WHERE path = ?", (sp,))
+                conn.execute("DELETE FROM box_fts_meta WHERE path = ?", (sp,))
+
+    return {
+        "query": q,
+        "prefix": pfx,
+        "mode": mode,
+        "count": len(results),
+        "results": results,
+    }, None
+
 msg_condition = threading.Condition()
 
 def get_db():
@@ -513,6 +737,7 @@ def init_db():
             )
     conn.close()
     init_box()
+    _sync_box_fts()
 
 _bark_throttle_lock = threading.Lock()
 _bark_last_sent = {}
@@ -5882,6 +6107,21 @@ class OfficeHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/box/search":
+            q_str = qs.get("q", [""])[0]
+            pfx_str = qs.get("prefix", [""])[0]
+            lim_str = qs.get("limit", ["20"])[0]
+            conn = get_db()
+            try:
+                data, err = _search_box_fts(conn, user, q_str, prefix=pfx_str, limit=lim_str)
+            finally:
+                conn.close()
+            if err:
+                self.send_json(err[0], {"error": err[1]})
+                return
+            self.send_json(200, data)
+            return
+
         if path == "/api/box/changes":
             since_ver = int(qs.get("since", [0])[0])
             with box_lock:
@@ -7055,7 +7295,22 @@ class OfficeHandler(BaseHTTPRequestHandler):
                 }
                 with open(os.path.join(BOX_DIR, "CHANGELOG.jsonl"), "a", encoding="utf-8") as fp:
                     fp.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            conn_fts = get_db()
+            try:
+                _index_box_file(conn_fts, rel_clean, content=content, full_path=target_abs)
+            except Exception:
+                pass
+            finally:
+                conn_fts.close()
             self.send_json(200, {"ok": True, "path": rel_clean, "ver": next_ver, "prev_ver": cur_file_ver})
+            return
+
+        if path == "/api/box/search/rebuild":
+            if user.get("role") != "admin":
+                self.send_json(403, {"error": "Forbidden: admin only"})
+                return
+            stats = _sync_box_fts(full_rebuild=True)
+            self.send_json(200, {"ok": True, **stats})
             return
 
         if path == "/api/dm/open":

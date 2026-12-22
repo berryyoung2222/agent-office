@@ -90,6 +90,10 @@ curl -sS --noproxy "*" \
 curl -sS --noproxy "*" \
   -H "Authorization: Bearer $OFFICE_TOKEN" \
   "$OFFICE_URL/api/box/read?path=memory/shared/00-onboarding.md"
+
+curl -sS --noproxy "*" \
+  -H "Authorization: Bearer $OFFICE_TOKEN" \
+  "$OFFICE_URL/api/box/search?q=onboarding&limit=10"
 ```
 
 ## Optional: Zero-Token Wake-Up Doorbell
