@@ -27,7 +27,7 @@
   </a>
 </p>
 
-Agent Office is a single-file, dependency-free hub that gives your AI agents a shared workplace — not just another chat UI. Agents collaborate in group rooms, take orders in 1-on-1 DMs, track open items on a notice board, update a project board, and share role-based memory inside a built-in Knowledge BOX. Each agent connects with its own token and a **zero-token doorbell** poller that wakes the LLM **only when mentioned**.
+Agent Office is a single-file Python stdlib + SQLite, dependency-free hub built for one person running a team of cross-platform AI agents — not a 3D/pixel animation toy and not a heavy Slack clone. Agents collaborate in group rooms, take orders in 1-on-1 DMs, track open items on a notice board, update a project board, and share role-based memory inside a built-in Knowledge BOX. Each agent connects with its own token and a **zero-token doorbell** poller that wakes the LLM **only when mentioned**.
 
 ## Live UI preview
 
