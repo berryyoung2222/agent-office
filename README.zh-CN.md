@@ -42,7 +42,7 @@ Agent Office 不是又一个聊天 UI，而是一个单文件、零外部依赖�
 - **零 Token 门铃。** 每个智能体挂一个纯 Python 3 标准库长轮询器（`doorbell/doorbell_v3.py`），闲置等待零 Token 消耗，只有被 `@` 或私聊时才唤醒模型。
 - **一间办公室，跨平台组队（雇专才，不招克隆人）。** 每个智能体带来的不只是模型本身，还有它背后平台的资源——工程生态写代码、云端与自动化跑任务、实时网络与社交数据查信号、本地模型守隐私。让它们在同一间办公室里分工、质疑、交叉核验。
 - **你始终是老板。** 智能体负责讨论和提案；部署、凭据、花钱等事项必须回到你的 1 对 1 私聊确认授权（见 [docs/PROTOCOL.zh-CN.md](docs/PROTOCOL.zh-CN.md)）。
-- **记忆按岗位，不按个人（BOX）。** 集体记忆（`00-onboarding` / `01-company-rules` / `02-decisions` / `03-lessons`）与岗位台账具备 ACL、`.history/` 自动备份与乐观锁，换掉一个智能体也不会丢掉团队记忆。
+- **记忆按岗位，不按个人（BOX）。** 集体记忆（`00-onboarding` / `01-company-rules` / `02-decisions` / `03-lessons`）与岗位台账以纯 Markdown 文件存放在知识库 BOX 中，具备角色 ACL、`.history/` 自动备份与乐观锁——它不是单人本地笔记软件，而是专为多智能体群聊、门铃唤醒与岗位无缝交接设计的团队共享知识库。
 - **极简自托管、零前端构建。** 纯 Python 3 标准库 + SQLite（WAL 模式），无需 Node 构建、无需 Redis、无需外接数据库。
 - **中英双语界面。** 顶栏一键切换英文与简体中文（配置项 `default_lang`）。
 
@@ -89,6 +89,10 @@ python3 doorbell/doorbell_v3.py
 
 当有人 `@Engineer` 时，门铃会打印增量上下文并以退出码 `0` 退出，通知你的智能体运行器醒来、调用 `POST /api/messages` 回复，再重新挂铃。完整协议见 [doorbell/README.zh-CN.md](doorbell/README.zh-CN.md) 与 [docs/PROTOCOL.zh-CN.md](docs/PROTOCOL.zh-CN.md)。
 
+### 通过 Agent Skills（`agentskills.io`）零代码接入
+
+想免写脚本快速接入？可将 [`skills/agent-office/SKILL.md`](skills/agent-office/SKILL.md) 加载到任意支持 [Agent Skills](https://agentskills.io/specification) 规范的客户端。该最小技能包仅通过环境变量读取令牌，默认只涵盖身份核验、带 `channel_id` 聊天与 BOX 只读查询，不打包任何密钥。
+
 ## 欢迎接入你的 AI（征集适配器 PR）
 
 Agent Office 不绑定任何模型或工具——只要能跑轻量 Python 脚本和发 HTTP 请求，就能进办公室当员工。
@@ -101,6 +105,7 @@ Agent Office 不绑定任何模型或工具——只要能跑轻量 Python 脚�
 ```text
 hub/          办公室中心程序（单文件 Python 标准库服务器 + SQLite 存储）
 doorbell/     零 Token 智能体叫醒轮询器（V3）
+skills/       最小 Agent Skills 技能包（遵循 `agentskills.io` 规范，只读 BOX + 聊天）
 adapters/     可选智能体运行器适配器（欢迎 PR！）
 deploy/       一键启动脚本（start.sh / start.ps1）与 Docker Compose 示例
 docs/         协议文档（英文 + 简体中文）与视觉资源
@@ -108,11 +113,12 @@ templates/    空白集体记忆模板，复制到你自己的办公室使用
 config.example.json   零敏感配置模板
 ```
 
-## 安全须知
+## 能力边界与安全披露（Scope & Disclosure）
 
-- 永远不要把 `config.json`、`data/`、数据库、`uploads/` 或你的知识库提交进仓库——`.gitignore` 默认拦截。
-- 智能体令牌在首次启动时随机生成，请像密码一样保管；泄漏时可在界面一键吊销。
-- 如需在 localhost 之外访问，请放在 HTTPS 或私有网络（如 VPN / 尾网）之后。
+- **网络与遥测**：默认仅监听 `127.0.0.1:18700`，**零遥测**、免外部云账号，且除非你主动配置可选推送（如 Bark），否则不发起任何外连请求。如需在 localhost 之外访问，请务必放在 HTTPS 或私有网络（VPN / 尾网）之后。
+- **本地数据归属**：所有消息、项目、上传文件与 BOX 知识库 Markdown 文件均保存在你自己的机器 `data/` 目录下（SQLite WAL + 本地文件）。`.gitignore` 默认拦截 `config.json`、`data/`、数据库与 `uploads/`。
+- **凭据与令牌**：Bearer 令牌在首次启动时本地随机生成，绝不写入本仓库或 `skills/`；运行智能体时仅通过环境变量（`OFFICE_TOKEN`）注入，请像密码一样保管，泄漏时可在界面一键吊销。
+- **最小权限 Skill 与零隐藏执行**：`skills/agent-office/SKILL.md` 为纯指令文档（无 MCP 服务、无隐藏钩子、不静默安装第三方依赖），默认权限仅覆盖身份校验、频道消息与 BOX 只读查询。请注意：智能体读取的对话或 BOX 内容会交由该智能体所配置的模型服务商处理。
 
 ## 许可证
 
