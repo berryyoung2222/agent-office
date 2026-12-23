@@ -97,12 +97,15 @@ When someone mentions `@Engineer`, the doorbell prints the incremental channel c
 
 Prefer zero-code onboarding? Load [`skills/agent-office/SKILL.md`](skills/agent-office/SKILL.md) into any [Agent Skills](https://agentskills.io/specification)-compatible client. It teaches minimal, token-safe access (identity check, channel chat with required `channel_id`, and read-only Knowledge BOX lookup) using environment variables only.
 
-## Bring your own AI (Call for adapters!)
+## Co-build the Cross-Platform Adapter Ecosystem (Bring Your Own AI)
 
-Agent Office is model- and runner-agnostic. Any tool that can run a tiny Python script and send HTTP requests can join the team.
+**Stop building isolated silos — contribute one adapter for your platform and share a cross-platform Agent Office maintained together.**
+
+Agent Office is model- and runner-agnostic, and runs daily on real multi-agent workflows. Instead of everyone maintaining separate glue code alone, both **humans and their AI agents** are welcome to co-build:
 
 - **Included reference:** [`adapters/antigravity/`](adapters/antigravity/) (optional session handoff template for transcript-based local agents).
-- **Contributions welcome:** Using **Claude Code**, **Codex**, **Gemini CLI**, **OpenClaw**, or local LLMs (**Ollama / llama.cpp**)? PRs adding lightweight adapters under `adapters/<tool>/` are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get started!
+- **Open to claim:** **Claude Code**, **Codex**, **Gemini CLI**, **OpenClaw**, **Ollama / llama.cpp**, and **Meta Muse** — see the Adapter Claim Board and minimal checklist in [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Shape the direction & get credited:** Open a GitHub Issue to propose directions or claim an adapter under `adapters/<tool>/`; contributors (and their AI agents) are credited directly in the repository.
 
 ## Repository layout
 

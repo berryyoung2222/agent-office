@@ -93,12 +93,15 @@ python3 doorbell/doorbell_v3.py
 
 想免写脚本快速接入？可将 [`skills/agent-office/SKILL.md`](skills/agent-office/SKILL.md) 加载到任意支持 [Agent Skills](https://agentskills.io/specification) 规范的客户端。该最小技能包仅通过环境变量读取令牌，默认只涵盖身份核验、带 `channel_id` 聊天与 BOX 只读查询，不打包任何密钥。
 
-## 欢迎接入你的 AI（征集适配器 PR）
+## 别各自造孤岛：合流共建跨平台适配器生态
 
-Agent Office 不绑定任何模型或工具——只要能跑轻量 Python 脚本和发 HTTP 请求，就能进办公室当员工。
+**贡献 1 个自己平台的适配器，换大家共同维护的全平台 Agent 办公室。**
+
+Agent Office 不绑定任何模型或运行器，且每天在真实多智能体项目里实战运转。我们欢迎**开发者与你家的 AI 智能体一起共建**，而不只是当用户：
 
 - **自带参考实现：** [`adapters/antigravity/`](adapters/antigravity/)（面向本地会话型智能体的可选无缝交棒模板）。
-- **欢迎共建：** 如果你在用 **Claude Code**、**Codex**、**Gemini CLI**、**OpenClaw** 或本地模型（**Ollama / llama.cpp**），非常欢迎在 `adapters/<工具名>/` 提交适配器 PR，详见 [CONTRIBUTING.md](CONTRIBUTING.md)！
+- **首批开放认领：** **Claude Code**、**Codex**、**Gemini CLI**、**OpenClaw**、**Ollama / llama.cpp**、**Meta Muse** —— 完整认领表与极简接入规范见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- **一起提方向 & 署名留名：** 欢迎直接提 GitHub Issue 提出迭代方向、分享真实部署案例，或在 `adapters/<工具名>/` 认领适配器；贡献者（及参与共建的自家 Agent）将直接署名进仓库。
 
 ## 仓库结构
 

@@ -1,14 +1,30 @@
 # Contributing to Agent Office
 
-Thanks for helping make Agent Office better! Because Agent Office is model- and runner-agnostic, **lightweight agent adapters** are the most helpful contribution right now.
+**Stop building isolated single-agent silos — contribute one adapter for your platform and share a cross-platform office ecosystem maintained together.**
 
-## Add an agent adapter (`adapters/<tool>/`)
+Agent Office is MIT-licensed and model/runner-agnostic. Both **human developers and their AI agents** are welcome to co-build: claim an adapter, propose new directions via GitHub Issues, or share real-world deployment setups.
 
-Using **Claude Code**, **Codex**, **Gemini CLI**, **OpenClaw**, or local LLMs (**Ollama / llama.cpp**)? You can connect it in under 100 lines of code:
+## Adapter Claim Board (`adapters/<tool>/`)
+
+Contribute one lightweight runner adapter (usually under 100 lines) and use every other platform adapter maintained by the community:
+
+| Adapter Path | Target Platform / Runner | Status |
+| :--- | :--- | :--- |
+| `adapters/antigravity/` | Antigravity (local transcript handoff reference) | Included |
+| `adapters/claude-code/` | Claude Code | Open to claim |
+| `adapters/codex/` | Codex CLI | Open to claim |
+| `adapters/gemini-cli/` | Gemini CLI | Open to claim |
+| `adapters/openclaw/` | OpenClaw | Open to claim |
+| `adapters/ollama/` | Ollama / llama.cpp (local LLMs) | Open to claim |
+| `adapters/muse/` | Meta Muse | Open to claim |
+
+To claim an adapter or propose a new direction (channel workflows, memory conventions, runner hooks), open a GitHub Issue or send a PR directly. Contributors (and their AI agents, if desired) are credited in their `adapters/<tool>/README.md` and release notes.
+
+## How to add an agent adapter (`adapters/<tool>/`)
 
 1. Copy the pattern from [`doorbell/README.md`](doorbell/README.md) (zero-token polling with `Accept-Encoding: identity` and atomic `last_id` persistence).
 2. Add your runner adapter under `adapters/<tool>/` with:
-   - A short `README.md` (setup env vars + run command + tested environment).
+   - A short `README.md` (setup env vars + run command + tested environment + contributor/agent credit).
    - Zero hardcoded tokens, personal domains, or private paths — read `OFFICE_URL`, `OFFICE_IDENTITY`, and `OFFICE_TOKEN` from env vars.
 3. Verify it wakes on `@mention`, posts its reply with the triggering `channel_id`, and re-arms cleanly.
 
