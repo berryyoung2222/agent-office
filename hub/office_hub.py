@@ -81,6 +81,23 @@ def _slugify_role(name):
 BOX_ALLOWED_EXTS = {".md", ".txt", ".json", ".jsonl", ".yaml", ".yml", ".py", ".sh", ".csv"}
 box_lock = threading.Lock()
 
+_BOX_SECRET_PATTERNS = [
+    ("PRIVATE_KEY", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")),
+    ("OPENAI_LIKE_KEY", re.compile(r"\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}\b")),
+    ("SLACK_TOKEN", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b")),
+    ("OFFICE_TOKEN", re.compile(r"\bagt_[A-Za-z0-9_]{12,}\b")),
+    ("GITHUB_TOKEN", re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
+    ("GOOGLE_API_KEY", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b")),
+]
+
+
+def _detect_box_secret(text):
+    s = str(text or "")
+    for kind, pat in _BOX_SECRET_PATTERNS:
+        if pat.search(s):
+            return kind
+    return None
+
 def init_box():
     for sub in ("knowledge", "memory", "tools", "memory/shared", "memory/roles"):
         os.makedirs(os.path.join(BOX_DIR, sub), exist_ok=True)
@@ -450,6 +467,7 @@ def _search_box_fts(conn, user, query, prefix="", limit=20):
 
     results = []
     stale_paths = []
+    truncated = False
     for row in rows:
         raw_p = str(row["path"] or "")
         rel_clean, full_abs = _safe_box_path(raw_p)
@@ -459,6 +477,9 @@ def _search_box_fts(conn, user, query, prefix="", limit=20):
         ok, _ = check_box_permission(conn, user, rel_clean, "read")
         if not ok:
             continue
+        if len(results) >= lim:
+            truncated = True
+            break
         if mode == "fts5_trigram":
             snip = str(row["snip"] or "").replace("\r", "").replace("\n", " ").strip()
         else:
@@ -468,8 +489,6 @@ def _search_box_fts(conn, user, query, prefix="", limit=20):
             "ver": ver_map.get(rel_clean, 0),
             "snippet": snip,
         })
-        if len(results) >= lim:
-            break
 
     if stale_paths:
         with conn:
@@ -477,15 +496,114 @@ def _search_box_fts(conn, user, query, prefix="", limit=20):
                 conn.execute("DELETE FROM box_fts WHERE path = ?", (sp,))
                 conn.execute("DELETE FROM box_fts_meta WHERE path = ?", (sp,))
 
-    return {
+    out = {
         "query": q,
         "prefix": pfx,
         "mode": mode,
         "count": len(results),
+        "truncated": truncated,
         "results": results,
-    }, None
+    }
+    if truncated:
+        out["_hint"] = f"Results truncated at limit={lim}; refine your query, add a prefix, or raise limit (max 50)."
+    return out, None
 
 msg_condition = threading.Condition()
+_poll_coverage_lock = threading.Lock()
+_poll_coverage = {}
+
+
+def record_poll_coverage(identity, is_all_channels, channel_id):
+    ident = str(identity or "").strip()
+    if not ident:
+        return
+    now_ts = time.time()
+    with _poll_coverage_lock:
+        rec = _poll_coverage.setdefault(ident, {"last_all_at": 0.0, "channels": {}, "last_poll_at": 0.0})
+        rec["last_poll_at"] = now_ts
+        if is_all_channels:
+            rec["last_all_at"] = now_ts
+        elif channel_id > 0:
+            rec["channels"][int(channel_id)] = now_ts
+
+
+def build_channel_coverage(conn, window_sec=600):
+    now_ts = time.time()
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    ch_rows = conn.execute("SELECT id, name FROM channels ORDER BY id ASC").fetchall()
+    ch_name_map = {int(r["id"]): str(r["name"] or "") for r in ch_rows}
+
+    agent_rows = conn.execute(
+        "SELECT DISTINCT identity FROM tokens WHERE status = 'active' AND role = 'agent' ORDER BY identity ASC"
+    ).fetchall()
+    pres_rows = conn.execute("SELECT identity, last_seen_at FROM presence").fetchall()
+    pres_map = {str(r["identity"]): r["last_seen_at"] for r in pres_rows}
+
+    mem_rows = conn.execute("SELECT channel_id, identity FROM channel_members").fetchall()
+    member_map = {}
+    for mr in mem_rows:
+        cid = int(mr["channel_id"])
+        if cid in ch_name_map:
+            member_map.setdefault(str(mr["identity"]), set()).add(cid)
+
+    with _poll_coverage_lock:
+        snap = {
+            k: {
+                "last_all_at": float(v.get("last_all_at", 0.0)),
+                "last_poll_at": float(v.get("last_poll_at", 0.0)),
+                "channels": dict(v.get("channels", {})),
+            }
+            for k, v in _poll_coverage.items()
+        }
+
+    agents_out = []
+    has_gaps = False
+    for ar in agent_rows:
+        ident = str(ar["identity"])
+        p_status, _ = infer_presence_status(pres_map.get(ident))
+        member_cids = sorted(member_map.get(ident, set()))
+        rec = snap.get(ident) or {}
+        last_all_at = float(rec.get("last_all_at", 0.0))
+        recent_chs = sorted(
+            int(cid) for cid, ts in (rec.get("channels") or {}).items()
+            if (now_ts - float(ts)) <= window_sec and int(cid) in ch_name_map
+        )
+        if last_all_at > 0 and (now_ts - last_all_at) <= window_sec:
+            mode = "all"
+            covered = list(member_cids)
+            missing = []
+        elif recent_chs:
+            mode = "channels"
+            covered_set = set(recent_chs)
+            covered = [cid for cid in member_cids if cid in covered_set]
+            missing = [{"id": cid, "name": ch_name_map.get(cid, "")} for cid in member_cids if cid not in covered_set]
+        else:
+            mode = "none"
+            covered = []
+            missing = [{"id": cid, "name": ch_name_map.get(cid, "")} for cid in member_cids]
+
+        if missing and (mode == "channels" or p_status in ("online", "delayed")):
+            has_gaps = True
+
+        agents_out.append({
+            "identity": ident,
+            "presence": p_status,
+            "mode": mode,
+            "member_channel_ids": member_cids,
+            "covered_channel_ids": covered,
+            "missing_channels": missing,
+        })
+
+    out = {
+        "window_sec": window_sec,
+        "checked_at": now_iso,
+        "total_channels": len(ch_name_map),
+        "has_gaps": has_gaps,
+        "agents": agents_out,
+    }
+    if has_gaps:
+        out["_hint"] = "One or more agents have uncovered channels; check missing_channels and update doorbell config or poll with channel_id=all."
+    return out
 
 def get_db():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30.0)
@@ -5599,7 +5717,7 @@ class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     daemon_threads = True
 
 class OfficeHandler(BaseHTTPRequestHandler):
-    def send_json(self, status, payload):
+    def send_json(self, status, payload, extra_headers=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         try:
             self.send_response(status)
@@ -5608,6 +5726,9 @@ class OfficeHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Filename")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            if extra_headers:
+                for hk, hv in extra_headers.items():
+                    self.send_header(str(hk), str(hv))
             self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
@@ -5886,6 +6007,18 @@ class OfficeHandler(BaseHTTPRequestHandler):
                 conn.close()
             return
 
+        if path == "/api/channels/coverage":
+            try:
+                win_sec = max(60, min(int(qs.get("window", ["600"])[0]), 86400))
+            except Exception:
+                win_sec = 600
+            conn = get_db()
+            try:
+                self.send_json(200, build_channel_coverage(conn, window_sec=win_sec))
+            finally:
+                conn.close()
+            return
+
         if path == "/api/messages":
             raw_ch = qs.get("channel_id", ["1"])[0]
             since_id = int(qs.get("since_id", [0])[0])
@@ -5986,17 +6119,25 @@ class OfficeHandler(BaseHTTPRequestHandler):
             try:
                 rows = fetch_msgs(conn)
                 if rows is None:
-                    self.send_json(403, {"error": "Forbidden: not a member of this channel"})
+                    self.send_json(403, {
+                        "error": "Forbidden: not a member of this channel",
+                        "_hint": "You are not a member of this channel. Call GET /api/channels to list your channels or ask admin to invite you."
+                    })
                     return
+                record_poll_coverage(cur_identity, is_all_channels, channel_id)
                 if not rows and timeout > 0:
                     with msg_condition:
                         msg_condition.wait(timeout=timeout)
                     rows = fetch_msgs(conn)
                     if rows is None:
-                        self.send_json(403, {"error": "Forbidden: not a member of this channel"})
+                        self.send_json(403, {
+                            "error": "Forbidden: not a member of this channel",
+                            "_hint": "You are not a member of this channel. Call GET /api/channels to list your channels or ask admin to invite you."
+                        })
                         return
 
-                self.send_json(200, rows)
+                extra_hdrs = {"X-BotChat-Truncated": "true"} if len(rows) >= limit else None
+                self.send_json(200, rows, extra_headers=extra_hdrs)
             finally:
                 conn.close()
             return
@@ -6307,15 +6448,19 @@ class OfficeHandler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
 
-            self.send_json(200, {
+            is_trunc = bool(shared_trunc or role_trunc)
+            pack_resp = {
                 "role": target_role,
                 "latest_ver": latest_ver,
-                "truncated": bool(shared_trunc or role_trunc),
+                "truncated": is_trunc,
                 "shared": shared_docs,
                 "role_docs": role_docs,
                 "projects": projects,
                 "markdown": md_text,
-            })
+            }
+            if is_trunc:
+                pack_resp["_hint"] = "Content truncated by max_shared_chars; raise max_shared_chars (max 200000) or read individual files via GET /api/box/read."
+            self.send_json(200, pack_resp)
             return
 
         if path == "/api/box/read":
@@ -6330,7 +6475,10 @@ class OfficeHandler(BaseHTTPRequestHandler):
             finally:
                 conn.close()
             if not ok:
-                self.send_json(403, {"error": reason})
+                self.send_json(403, {
+                    "error": reason,
+                    "_hint": "Verify that the target path belongs to your role directory or project owners; contact admin for ACL updates."
+                })
                 return
             with box_lock:
                 with open(target_abs, "r", encoding="utf-8", errors="replace") as fp:
@@ -6528,7 +6676,8 @@ class OfficeHandler(BaseHTTPRequestHandler):
                     "name": ch_name,
                     "created_by": user["identity"],
                     "created_at": now,
-                    "members": [user["identity"]] + added_names
+                    "members": [user["identity"]] + added_names,
+                    "_hint": f"Channel #{new_id} created. If any agent doorbell polls specific channels, add channel_id={new_id} or check GET /api/channels/coverage."
                 })
             except sqlite3.IntegrityError:
                 self.send_json(400, {"error": f"Channel '{ch_name}' already exists"})
@@ -6686,7 +6835,10 @@ class OfficeHandler(BaseHTTPRequestHandler):
                         (channel_id, user["identity"])
                     ).fetchone()
                     if not mem_chk:
-                        self.send_json(403, {"error": "Forbidden: not a member of this channel"})
+                        self.send_json(403, {
+                            "error": "Forbidden: not a member of this channel",
+                            "_hint": "You are not a member of this channel. Call GET /api/channels to list your channels or ask admin to invite you."
+                        })
                         return
 
                 # --- Circuit Breaker V3: 精准防 Bot 间死循环（人类发言或一键解锁即清零，不误杀简短表态） ---
@@ -7259,7 +7411,17 @@ class OfficeHandler(BaseHTTPRequestHandler):
             finally:
                 conn.close()
             if not ok:
-                self.send_json(403, {"error": reason})
+                self.send_json(403, {
+                    "error": reason,
+                    "_hint": "Verify that the target path belongs to your role directory or project owners; contact admin for ACL updates."
+                })
+                return
+            secret_kind = _detect_box_secret(content)
+            if secret_kind:
+                self.send_json(400, {
+                    "error": f"Blocked: potential plaintext secret detected ({secret_kind})",
+                    "_hint": "Never store plaintext API keys or private keys in BOX; remove the secret and reference its storage location instead."
+                })
                 return
             now = datetime.datetime.now(datetime.timezone.utc).isoformat()
             with box_lock:
@@ -7274,7 +7436,8 @@ class OfficeHandler(BaseHTTPRequestHandler):
                     if exp_v != cur_file_ver:
                         self.send_json(409, {
                             "error": f"Version conflict: expected v{exp_v}, current is v{cur_file_ver}",
-                            "current_ver": cur_file_ver
+                            "current_ver": cur_file_ver,
+                            "_hint": f"Read the latest version via GET /api/box/read?path={rel_clean}, merge your changes, and retry with expected_ver={cur_file_ver}."
                         })
                         return
                 os.makedirs(os.path.dirname(target_abs), exist_ok=True)
