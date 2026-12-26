@@ -1217,7 +1217,7 @@ HTML_PAGE = """<!DOCTYPE html>
     .workspace-container {
       display: flex;
       flex: 1;
-      height: calc(100vh - 60px);
+      min-height: 0;
       padding: 16px 24px;
       gap: 16px;
       overflow: hidden;
@@ -1493,6 +1493,7 @@ HTML_PAGE = """<!DOCTYPE html>
     /* 3. Main Chat Card */
     .chat-main-card {
       flex: 1;
+      min-width: 0;
       background: #ffffff;
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-sm);
@@ -1507,23 +1508,31 @@ HTML_PAGE = """<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 24px;
+      gap: 10px;
+      padding: 0 20px;
       background: #ffffff;
       flex-shrink: 0;
     }
     .header-info-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
     }
     .header-chat-name {
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       font-weight: 800;
       color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .header-chat-sub {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .ctx-pill {
       display: inline-flex;
@@ -1559,7 +1568,9 @@ HTML_PAGE = """<!DOCTYPE html>
     .header-info-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
     /* Member Avatar Pills */
     .members-avatars-row {
@@ -1636,8 +1647,17 @@ HTML_PAGE = """<!DOCTYPE html>
     }
 
     /* Message Stream */
+    .messages-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     .messages-flow {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       padding: 24px;
       display: flex;
@@ -1645,6 +1665,30 @@ HTML_PAGE = """<!DOCTYPE html>
       gap: 18px;
       background: #fdfefe;
     }
+    .scroll-bottom-btn {
+      position: absolute;
+      right: 22px;
+      bottom: 14px;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .scroll-bottom-btn:hover { background: #f8fafc; border-color: #0f172a; transform: translateY(-1px); }
+    .scroll-bottom-btn.show { display: inline-flex; }
+    .scroll-bottom-btn.has-new { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .scroll-bottom-btn.has-new:hover { background: #1e293b; }
+    @media (max-width: 1280px) { .header-chat-sub { display: none; } }
     .msg-group-row {
       display: flex;
       gap: 12px;
@@ -2263,7 +2307,7 @@ HTML_PAGE = """<!DOCTYPE html>
     .office-panel-view {
       display: none;
       flex: 1;
-      height: calc(100vh - 60px);
+      min-height: 0;
       padding: 18px 24px;
       overflow-y: auto;
     }
@@ -2764,7 +2808,42 @@ HTML_PAGE = """<!DOCTYPE html>
     }
     .web-toast-card.show { display: flex; }
 
+    /* Needs You Slim Strip (Monochrome Minimal, Admin Only) */
+    .needs-you-bar {
+      flex-shrink: 0;
+      position: relative;
+      z-index: 95;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 5px 24px;
+      color: #0f172a;
+    }
+    .needs-you-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 24px; overflow: hidden; }
+    .needs-you-summary { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: #0f172a; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; padding: 2px 0; }
+    .needs-you-dot { width: 6px; height: 6px; border-radius: 50%; background: #0f172a; display: inline-block; flex-shrink: 0; }
+    .needs-you-chips { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .needs-you-chips::-webkit-scrollbar { display: none; }
+    .needs-you-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: border-color 0.15s ease, background 0.15s ease; }
+    .needs-you-chip:hover { background: #f1f5f9; border-color: #0f172a; }
+    .needs-you-chip-cnt { color: #64748b; font-weight: 500; }
+    .needs-you-chip-x { border: none; background: transparent; color: #64748b; font-size: 0.78rem; line-height: 1; padding: 0 0 0 2px; cursor: pointer; }
+    .needs-you-chip-x:hover { color: #0f172a; }
+    .needs-you-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .needs-you-btn { border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .needs-you-btn:hover { color: #0f172a; border-color: #0f172a; }
+    .needs-you-panel { position: absolute; left: 24px; right: 24px; top: 100%; margin-top: 2px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); max-height: 280px; overflow-y: auto; z-index: 950; }
+    .needs-you-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+    .needs-you-item:last-child { border-bottom: none; }
+    .needs-you-item:hover { background: #f8fafc; }
+    .needs-you-item-main { min-width: 0; flex: 1; }
+    .needs-you-item-title { font-size: 0.78rem; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .needs-you-item-snippet { font-size: 0.73rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    @keyframes msgJumpPulse { 0% { box-shadow: 0 0 0 2px #0f172a; background: #f1f5f9; } 70% { box-shadow: 0 0 0 2px #64748b; background: #f8fafc; } 100% { box-shadow: none; background: transparent; } }
+    .msg-jump-focus { border-radius: 12px; animation: msgJumpPulse 2.4s ease-out 1; }
+
     @media (max-width: 768px) {
+      .needs-you-bar { padding: 5px 10px; }
+      .needs-you-panel { left: 8px; right: 8px; }
       body {
         height: 100dvh;
         display: flex;
@@ -2932,6 +3011,22 @@ HTML_PAGE = """<!DOCTYPE html>
     <div class="top-user-avatar" id="topNavAvatar" onclick="openTokenModal()" title="点击管理令牌与配对"></div>
   </div>
 </header>
+
+<!-- Needs You Slim Strip (Monochrome Minimal, Admin Only) -->
+<div class="needs-you-bar" id="needsYouBar" style="display:none;">
+  <div class="needs-you-row">
+    <button type="button" class="needs-you-summary" id="needsYouSummaryBtn" onclick="toggleNeedsYouList()">
+      <span class="needs-you-dot"></span>
+      <span id="needsYouLabel">Needs you</span>
+    </button>
+    <div class="needs-you-chips" id="needsYouChips"></div>
+    <div class="needs-you-actions">
+      <button type="button" class="needs-you-btn" id="needsYouExpandBtn" onclick="toggleNeedsYouList()" style="display:none;">Expand</button>
+      <button type="button" class="needs-you-btn" id="needsYouClearBtn" onclick="dismissAllNeedsYou()">Clear</button>
+    </div>
+  </div>
+  <div class="needs-you-panel" id="needsYouPanel" style="display:none;"></div>
+</div>
 
 <!-- Mobile Drawer Mask -->
 <div class="mobile-drawer-mask" id="mobileDrawerMask" onclick="toggleMobileSidebar(false)"></div>
@@ -3197,8 +3292,11 @@ HTML_PAGE = """<!DOCTYPE html>
       </div>
     </div>
 
-    <div class="messages-flow" id="messagesBox">
-      <!-- Dynamic messages flow -->
+    <div class="messages-stage">
+      <div class="messages-flow" id="messagesBox" onscroll="updateScrollBottomBtn()">
+        <!-- Dynamic messages flow -->
+      </div>
+      <button type="button" class="scroll-bottom-btn" id="btnScrollBottom" onclick="scrollChatToBottom(true)">↓ Latest</button>
     </div>
 
     <div class="input-floating-card">
@@ -3680,12 +3778,149 @@ async function showChat() {
 
   await loadChannels();
   await fetchMessagesOnce(true);
+  loadNeedsYou();
   startMessagePolling();
   initWebBell();
   if (!window.__chRefreshTimer) {
     window.__chRefreshTimer = setInterval(() => {
-      if (!document.hidden && currentToken) loadChannels();
+      if (!document.hidden && currentToken) {
+        loadChannels();
+        loadNeedsYou();
+      }
     }, 20000);
+  }
+}
+
+// --- Needs You Slim Strip (Admin Only, Monochrome Minimal) ---
+let cachedNeedsItems = [];
+let needsPanelOpen = false;
+let pendingJumpMsgId = 0;
+let pendingJumpChId = 0;
+
+function getNeedsDismissed() {
+  try {
+    const raw = localStorage.getItem('office_needs_dismissed');
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === 'object') ? obj : {};
+  } catch (e) { return {}; }
+}
+
+function setNeedsDismissed(mapObj) {
+  try { localStorage.setItem('office_needs_dismissed', JSON.stringify(mapObj || {})); } catch (e) {}
+}
+
+async function loadNeedsYou() {
+  const bar = document.getElementById('needsYouBar');
+  if (!bar) return;
+  if (!currentToken || !currentUser || currentUser.role !== 'admin') {
+    cachedNeedsItems = [];
+    bar.style.display = 'none';
+    return;
+  }
+  try {
+    const res = await fetch('/api/needs-you', { headers: { 'Authorization': 'Bearer ' + currentToken } });
+    if (!res.ok) return;
+    const data = await res.json();
+    const rawItems = (data && Array.isArray(data.items)) ? data.items : [];
+    const dis = getNeedsDismissed();
+    cachedNeedsItems = rawItems.filter(it => (it.msg_id || 0) > (parseInt(dis[it.channel_id] || 0, 10)));
+    renderNeedsYou();
+  } catch (e) {}
+}
+
+function renderNeedsYou() {
+  const bar = document.getElementById('needsYouBar');
+  const label = document.getElementById('needsYouLabel');
+  const chips = document.getElementById('needsYouChips');
+  const expBtn = document.getElementById('needsYouExpandBtn');
+  const clrBtn = document.getElementById('needsYouClearBtn');
+  const panel = document.getElementById('needsYouPanel');
+  if (!bar || !label || !chips || !panel) return;
+  if (clrBtn) clrBtn.innerText = tr('Clear', '清空');
+  if (cachedNeedsItems.length === 0) {
+    needsPanelOpen = false;
+    panel.style.display = 'none';
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'block';
+  label.innerText = `${tr('Needs you', '等你拍板')} · ${cachedNeedsItems.length}`;
+  const visible = cachedNeedsItems.slice(0, 3);
+  const overflow = cachedNeedsItems.length - visible.length;
+  chips.innerHTML = visible.map(it => {
+    const tag = it.is_dm ? tr('DM', '私聊') : `#${it.channel_id}`;
+    const cntHtml = it.count > 1 ? `<span class="needs-you-chip-cnt">·${it.count}</span>` : '';
+    return `<span class="needs-you-chip" onclick="jumpToNeedsYou(${it.channel_id}, ${it.msg_id})" title="${escapeHtml(it.channel_name + ' · ' + it.sender + ': ' + it.snippet)}">${escapeHtml(tag)} ${escapeHtml(it.sender)}${cntHtml}<button type="button" class="needs-you-chip-x" onclick="event.stopPropagation();dismissNeedsYou(${it.channel_id}, ${it.msg_id})" title="${tr('Dismiss', '忽略')}">×</button></span>`;
+  }).join('') + (overflow > 0 ? `<button type="button" class="needs-you-chip" onclick="toggleNeedsYouList()">+${overflow}</button>` : '');
+  if (expBtn) {
+    expBtn.style.display = 'inline-block';
+    expBtn.innerText = needsPanelOpen ? tr('Hide', '收起') : tr('Expand', '展开');
+  }
+  panel.style.display = needsPanelOpen ? 'block' : 'none';
+  if (needsPanelOpen) {
+    panel.innerHTML = cachedNeedsItems.map(it => {
+      const kind = it.is_dm ? tr('DM', '私聊') : `#${it.channel_id} ${it.channel_name}`;
+      const cntTxt = it.count > 1 ? ` (${it.count})` : '';
+      return `<div class="needs-you-item" onclick="jumpToNeedsYou(${it.channel_id}, ${it.msg_id})"><div class="needs-you-item-main"><div class="needs-you-item-title">${escapeHtml(kind)} · ${escapeHtml(it.sender)} #${it.msg_id}${cntTxt}</div><div class="needs-you-item-snippet">${escapeHtml(it.snippet || '')}</div></div><button type="button" class="needs-you-btn" onclick="event.stopPropagation();dismissNeedsYou(${it.channel_id}, ${it.msg_id})">${tr('Dismiss', '忽略')}</button></div>`;
+    }).join('');
+  }
+}
+
+function toggleNeedsYouList(forceState) {
+  needsPanelOpen = (typeof forceState === 'boolean') ? forceState : !needsPanelOpen;
+  renderNeedsYou();
+}
+
+function dismissNeedsYou(chId, msgId) {
+  const dis = getNeedsDismissed();
+  dis[chId] = Math.max(parseInt(dis[chId] || 0, 10), parseInt(msgId || 0, 10));
+  setNeedsDismissed(dis);
+  cachedNeedsItems = cachedNeedsItems.filter(it => it.channel_id !== chId || it.msg_id > dis[chId]);
+  renderNeedsYou();
+}
+
+function dismissAllNeedsYou() {
+  const dis = getNeedsDismissed();
+  cachedNeedsItems.forEach(it => {
+    dis[it.channel_id] = Math.max(parseInt(dis[it.channel_id] || 0, 10), parseInt(it.msg_id || 0, 10));
+  });
+  setNeedsDismissed(dis);
+  cachedNeedsItems = [];
+  needsPanelOpen = false;
+  renderNeedsYou();
+}
+
+function tryConsumePendingJump() {
+  if (!pendingJumpMsgId || currentChannelId !== pendingJumpChId) return;
+  const targetId = pendingJumpMsgId;
+  const el = document.getElementById('msg_' + targetId);
+  if (!el) return;
+  pendingJumpMsgId = 0;
+  pendingJumpChId = 0;
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('msg-jump-focus');
+    void el.offsetWidth;
+    el.classList.add('msg-jump-focus');
+    setTimeout(() => { el.classList.remove('msg-jump-focus'); }, 2600);
+  });
+}
+
+function jumpToNeedsYou(chId, msgId) {
+  needsPanelOpen = false;
+  renderNeedsYou();
+  toggleMobileSidebar(false);
+  switchMainView('chat');
+  const ch = (channels || []).find(c => c.id === chId);
+  const it = cachedNeedsItems.find(x => x.channel_id === chId);
+  const chName = ch ? ch.name : (it ? it.channel_name : `#${chId}`);
+  pendingJumpChId = chId;
+  pendingJumpMsgId = msgId;
+  if (currentChannelId === chId) {
+    if (document.getElementById('msg_' + msgId)) tryConsumePendingJump();
+    else fetchMessagesOnce(true);
+  } else {
+    switchChannel(chId, chName);
   }
 }
 
@@ -4022,6 +4257,8 @@ function switchChannel(id, name) {
   if (ch) updateHeaderInfo(ch);
   renderChannels();
   lastMsgId = 0;
+  unseenBelowCount = 0;
+  updateScrollBottomBtn();
   document.getElementById('messagesBox').innerHTML = '';
   if (typeof msgPollCtrl !== 'undefined' && msgPollCtrl) {
     try { msgPollCtrl.abort(); } catch (e) {}
@@ -4226,6 +4463,7 @@ function triggerResumeSync() {
     }
     fetchMessagesOnce(false);
     loadChannels();
+    loadNeedsYou();
   }, 120);
 }
 
@@ -4320,6 +4558,7 @@ async function initWebBell() {
       if (msgs.some(m => m.sender_role === 'agent' || m.sender_role === 'system')) {
         loadChannels();
       }
+      loadNeedsYou();
     } catch (e) {
       clearTimeout(abortTimer);
       if (e && e.name === 'AbortError') continue;
@@ -4565,6 +4804,7 @@ function fetchMessagesOnce(forceScroll = false) {
           appendMessages(msgs, forceScroll);
           lastMsgId = Math.max(lastMsgId, msgs[msgs.length - 1].id);
         }
+        tryConsumePendingJump();
       }
     } catch (e) {
       console.warn('fetchMessagesOnce error', e);
@@ -4617,14 +4857,56 @@ async function startMessagePolling() {
   isPolling = false;
 }
 
+let unseenBelowCount = 0;
+
+function isNearBottom(box, threshold = 120) {
+  if (!box) return true;
+  return (box.scrollHeight - box.scrollTop - box.clientHeight) <= threshold;
+}
+
+function updateScrollBottomBtn() {
+  const box = document.getElementById('messagesBox');
+  const btn = document.getElementById('btnScrollBottom');
+  if (!box || !btn) return;
+  const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
+  if (dist <= 60) {
+    unseenBelowCount = 0;
+    btn.classList.remove('show', 'has-new');
+    btn.innerText = tr('↓ Latest', '↓ 最新');
+    return;
+  }
+  if (dist > 120 || unseenBelowCount > 0) {
+    btn.classList.add('show');
+    if (unseenBelowCount > 0) {
+      btn.classList.add('has-new');
+      btn.innerText = tr(`↓ ${unseenBelowCount} new`, `↓ ${unseenBelowCount} 条新消息`);
+    } else {
+      btn.classList.remove('has-new');
+      btn.innerText = tr('↓ Latest', '↓ 最新');
+    }
+  } else {
+    btn.classList.remove('show', 'has-new');
+  }
+}
+
+function scrollChatToBottom(smooth = true) {
+  const box = document.getElementById('messagesBox');
+  if (!box) return;
+  unseenBelowCount = 0;
+  box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  updateScrollBottomBtn();
+}
+
 function appendMessages(msgs, forceScroll = false) {
   const box = document.getElementById('messagesBox');
   if (!box || !Array.isArray(msgs) || msgs.length === 0) return;
-  const shouldScroll = forceScroll || (box.scrollTop + box.clientHeight >= box.scrollHeight - 100);
+  const shouldScroll = forceScroll || isNearBottom(box, 120);
   const chunks = [];
+  let addedNonSys = 0;
 
   msgs.forEach(m => {
     if (document.getElementById('msg_' + m.id)) return;
+    if (m.sender !== 'System') addedNonSys += 1;
 
     if (m.sender === 'System') {
       chunks.push(`<div class="sys-notice-center" id="msg_${m.id}">⚙️ ${escapeHtml(m.content)}</div>`);
@@ -4665,7 +4947,22 @@ function appendMessages(msgs, forceScroll = false) {
   }
 
   if (shouldScroll) {
-    requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    unseenBelowCount = 0;
+    requestAnimationFrame(() => {
+      box.scrollTop = box.scrollHeight;
+      updateScrollBottomBtn();
+    });
+    if (forceScroll) {
+      setTimeout(() => {
+        if (isNearBottom(box, 260) || unseenBelowCount === 0) {
+          box.scrollTop = box.scrollHeight;
+        }
+        updateScrollBottomBtn();
+      }, 220);
+    }
+  } else if (addedNonSys > 0) {
+    unseenBelowCount += addedNonSys;
+    updateScrollBottomBtn();
   }
 }
 
@@ -4729,6 +5026,8 @@ async function sendMessage() {
       pendingAttachments = backupAtts;
       renderPendingAttachments();
       alert('发送失败: ' + (await res.text()));
+    } else {
+      loadNeedsYou();
     }
   } catch (e) {
     txt.value = backupText;
@@ -6138,6 +6437,79 @@ class OfficeHandler(BaseHTTPRequestHandler):
 
                 extra_hdrs = {"X-BotChat-Truncated": "true"} if len(rows) >= limit else None
                 self.send_json(200, rows, extra_headers=extra_hdrs)
+            finally:
+                conn.close()
+            return
+
+        if path == "/api/needs-you":
+            if user.get("role") != "admin":
+                self.send_json(200, {"items": [], "count": 0, "hours": 72})
+                return
+            try:
+                hours = max(1, min(int(qs.get("hours", ["72"])[0]), 720))
+            except Exception:
+                hours = 72
+            cutoff_ts = time.time() - hours * 3600
+            my_id = user.get("identity", "")
+            my_tag_low = f"@{my_id.lower()}"
+            conn = get_db()
+            try:
+                ch_rows = conn.execute("SELECT id, name, is_dm FROM channels").fetchall()
+                ch_map = {int(r["id"]): {"name": r["name"], "is_dm": bool(r["is_dm"])} for r in ch_rows}
+                my_dm_ids = {
+                    int(r["channel_id"])
+                    for r in conn.execute(
+                        "SELECT cm.channel_id FROM channel_members cm JOIN channels c ON c.id = cm.channel_id "
+                        "WHERE c.is_dm = 1 AND cm.identity = ?",
+                        (my_id,),
+                    ).fetchall()
+                }
+                last_my_rows = conn.execute(
+                    "SELECT channel_id, MAX(id) AS mid FROM messages WHERE sender = ? GROUP BY channel_id",
+                    (my_id,),
+                ).fetchall()
+                last_my_map = {int(r["channel_id"]): int(r["mid"] or 0) for r in last_my_rows}
+                msg_rows = conn.execute(
+                    "SELECT id, channel_id, sender, sender_role, content, mentions, created_at "
+                    "FROM messages WHERE sender_role != 'system' AND sender != ? "
+                    "ORDER BY id DESC LIMIT 800",
+                    (my_id,),
+                ).fetchall()
+                by_ch = {}
+                for r in msg_rows:
+                    msg_id = int(r["id"])
+                    ch_id = int(r["channel_id"])
+                    if ch_id not in ch_map or msg_id <= last_my_map.get(ch_id, 0):
+                        continue
+                    created_ts = _parse_iso_ts(r["created_at"])
+                    if created_ts is None or created_ts < cutoff_ts:
+                        continue
+                    is_my_dm = (ch_id in my_dm_ids)
+                    if ch_map[ch_id]["is_dm"] and not is_my_dm:
+                        continue
+                    try:
+                        m_tags = json.loads(r["mentions"] or "[]")
+                    except Exception:
+                        m_tags = []
+                    mentions_me = any(str(t or "").strip().lower() == my_tag_low for t in m_tags)
+                    if not (is_my_dm or mentions_me):
+                        continue
+                    if ch_id not in by_ch:
+                        snippet = " ".join(str(r["content"] or "").split())[:68]
+                        by_ch[ch_id] = {
+                            "channel_id": ch_id,
+                            "channel_name": ch_map[ch_id]["name"],
+                            "is_dm": is_my_dm,
+                            "msg_id": msg_id,
+                            "sender": r["sender"],
+                            "snippet": snippet,
+                            "created_at": r["created_at"],
+                            "count": 1,
+                        }
+                    else:
+                        by_ch[ch_id]["count"] += 1
+                items = sorted(by_ch.values(), key=lambda x: x["msg_id"], reverse=True)
+                self.send_json(200, {"items": items, "count": len(items), "hours": hours})
             finally:
                 conn.close()
             return
@@ -7620,8 +7992,167 @@ class OfficeHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+# --- v1.1.0: 0-Token Stale @Mention Watchdog (reply_to=0, DM member isolation) ---
+STALE_CHECK_INTERVAL_SEC = max(15, int(os.environ.get("OFFICE_STALE_CHECK_INTERVAL", "60") or 60))
+STALE_OFFLINE_SEC = max(30, int(os.environ.get("OFFICE_STALE_OFFLINE_SEC", "120") or 120))
+STALE_UNREPLIED_SEC = max(30, int(os.environ.get("OFFICE_STALE_UNREPLIED_SEC", "300") or 300))
+_stale_alerted_lock = threading.Lock()
+_stale_alerted = set()
+
+
+def _parse_iso_ts(val):
+    if not val:
+        return None
+    try:
+        dt = datetime.datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return None
+
+
+def check_stale_mentions_once(start_max_id, boot_ts, now_ts=None, dry_run=False):
+    """Inspect recent @mentioned agent messages; alert System+Bark once per (msg_id, agent). Zero LLM tokens."""
+    now = float(time.time() if now_ts is None else now_ts)
+    if (now - boot_ts) < min(STALE_OFFLINE_SEC, 60):
+        return []
+    conn = get_db()
+    alerts = []
+    try:
+        agent_rows = conn.execute(
+            "SELECT DISTINCT identity FROM tokens WHERE status = 'active' AND role = 'agent'"
+        ).fetchall()
+        active_agents = {str(r["identity"]): str(r["identity"]) for r in agent_rows}
+        if not active_agents:
+            return []
+        agent_by_tag = {}
+        for ident in active_agents:
+            agent_by_tag[f"@{ident.lower()}"] = ident
+            agent_by_tag[f"@{ident.replace(' ', '').lower()}"] = ident
+
+        with _poll_coverage_lock:
+            poll_snap = {k: float(v.get("last_poll_at", 0.0)) for k, v in _poll_coverage.items()}
+        pres_rows = conn.execute("SELECT identity, last_seen_at FROM presence").fetchall()
+        pres_snap = {str(r["identity"]): _parse_iso_ts(r["last_seen_at"]) or 0.0 for r in pres_rows}
+
+        ch_is_dm = {int(r["id"]): int(r["is_dm"] or 0) for r in conn.execute("SELECT id, is_dm FROM channels").fetchall()}
+        ch_members = {}
+        for cmr in conn.execute("SELECT channel_id, identity FROM channel_members").fetchall():
+            ch_members.setdefault(int(cmr["channel_id"]), set()).add(str(cmr["identity"]))
+
+        rows = conn.execute(
+            "SELECT id, channel_id, sender, sender_role, mentions, processed_by, created_at "
+            "FROM messages WHERE id > ? AND sender_role != 'system' ORDER BY id DESC LIMIT 80",
+            (int(start_max_id),),
+        ).fetchall()
+        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        pending_inserts = []
+        for r in rows:
+            msg_id = int(r["id"])
+            ch_id = int(r["channel_id"])
+            sender = str(r["sender"] or "")
+            created_ts = _parse_iso_ts(r["created_at"])
+            if created_ts is None or (now - created_ts) < STALE_UNREPLIED_SEC or (now - created_ts) > 3600:
+                continue
+            try:
+                m_tags = json.loads(r["mentions"] or "[]")
+            except Exception:
+                m_tags = []
+            try:
+                p_list = json.loads(r["processed_by"] or "[]")
+            except Exception:
+                p_list = []
+            p_set = {str(x) for x in p_list}
+
+            targets = []
+            seen_t = set()
+            for tag in m_tags:
+                t = agent_by_tag.get(str(tag or "").strip().lower())
+                if t and t != sender and t not in seen_t and t not in p_set:
+                    seen_t.add(t)
+                    targets.append(t)
+            for ident in targets:
+                members = ch_members.get(ch_id)
+                if members is not None and ident not in members:
+                    continue
+                if members is None and ch_is_dm.get(ch_id, 0) == 1:
+                    continue
+                key = (msg_id, ident)
+                with _stale_alerted_lock:
+                    if key in _stale_alerted:
+                        continue
+                replied = conn.execute(
+                    "SELECT 1 FROM messages WHERE channel_id = ? AND id > ? AND sender = ? LIMIT 1",
+                    (ch_id, msg_id, ident),
+                ).fetchone()
+                if replied:
+                    with _stale_alerted_lock:
+                        _stale_alerted.add(key)
+                    continue
+                last_poll = max(poll_snap.get(ident, 0.0), pres_snap.get(ident, 0.0))
+                age_sec = int(now - created_ts)
+                if last_poll <= 0 or (now - last_poll) > STALE_OFFLINE_SEC:
+                    off_sec = int(now - last_poll) if last_poll > 0 else -1
+                    status_txt = f"offline/paused ({off_sec}s since poll)" if off_sec >= 0 else "offline (no poll yet)"
+                    kind = "offline"
+                else:
+                    status_txt = f"online, unreplied ({age_sec}s without processed_by)"
+                    kind = "unreplied"
+                alert_text = f"[Doorbell Watchdog] #{msg_id} mentioned {ident} ({age_sec}s ago) | status: {status_txt} (notice only, no auto @ping)."
+                alerts.append({"msg_id": msg_id, "channel_id": ch_id, "identity": ident, "kind": kind, "text": alert_text})
+                if not dry_run:
+                    with _stale_alerted_lock:
+                        _stale_alerted.add(key)
+                        if len(_stale_alerted) > 2000:
+                            _stale_alerted.clear()
+                    pending_inserts.append((ch_id, alert_text, msg_id, ident, kind))
+
+        if pending_inserts and not dry_run:
+            with conn:
+                for ch_id, alert_text, msg_id, ident, kind in pending_inserts:
+                    conn.execute(
+                        "INSERT INTO messages (channel_id, sender, sender_role, content, mentions, reply_to, processed_by, created_at) "
+                        "VALUES (?, 'System', 'system', ?, '[]', 0, '[]', ?)",
+                        (ch_id, alert_text, now_iso),
+                    )
+            with msg_condition:
+                msg_condition.notify_all()
+            for ch_id, alert_text, msg_id, ident, kind in pending_inserts:
+                try:
+                    maybe_notify_owner_bark(
+                        "stale_alert",
+                        f"Doorbell alert: {ident} missed #{msg_id}",
+                        f"Status: {kind} (Ch #{ch_id})",
+                        channel_id=ch_id,
+                        priority="normal",
+                    )
+                except Exception:
+                    pass
+    except Exception as e:
+        print(f"[WARN] stale watchdog error: {e}", flush=True)
+    finally:
+        conn.close()
+    return alerts
+
+
+def _stale_mention_watchdog_loop(start_max_id, boot_ts):
+    while True:
+        time.sleep(STALE_CHECK_INTERVAL_SEC)
+        check_stale_mentions_once(start_max_id, boot_ts)
+
+
 def run():
     init_db()
+    boot_ts = time.time()
+    conn0 = get_db()
+    try:
+        row0 = conn0.execute("SELECT COALESCE(MAX(id), 0) AS mid FROM messages").fetchone()
+        start_max_id = int(row0["mid"] if row0 else 0)
+    finally:
+        conn0.close()
+    threading.Thread(target=_stale_mention_watchdog_loop, args=(start_max_id, boot_ts), daemon=True).start()
+    print(f"[*] 0-Token stale watchdog armed (start_max_id=#{start_max_id}, interval={STALE_CHECK_INTERVAL_SEC}s, offline={STALE_OFFLINE_SEC}s, unreplied={STALE_UNREPLIED_SEC}s)", flush=True)
     server = ThreadingHTTPServer((HOST, PORT), OfficeHandler)
     print(f"{OFFICE_NAME} Hub listening on http://{HOST}:{PORT} (lang={DEFAULT_LANG}, owner={OWNER_NAME}, data={DATA_DIR})", flush=True)
     try:

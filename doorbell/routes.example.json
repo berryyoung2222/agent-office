@@ -1,0 +1,22 @@
+{
+  "target_identity": "CloudTeam",
+  "valid_slots": [1, 2, 3],
+  "default_by_channel": {
+    "1": 1,
+    "2": 2
+  },
+  "fallback_slot": 1,
+  "dm_channels": [],
+  "require_mention_in_group": true,
+  "skip_range_as_ambiguous": false,
+  "display_names": {
+    "1": "General Coordinator",
+    "2": "Research Specialist",
+    "3": "Code Reviewer"
+  },
+  "slot_names": {
+    "1": ["General Coordinator", "Coordinator"],
+    "2": ["Research Specialist", "Research"],
+    "3": ["Code Reviewer", "Reviewer"]
+  }
+}
