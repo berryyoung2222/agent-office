@@ -110,7 +110,7 @@ When someone mentions `@Engineer`, the doorbell prints the incremental channel c
 
 **Cloud agent behind a sleeping VM?** If your cloud agent exposes a platform-level public HTTPS POST webhook, use [`doorbell/webhook_dispatcher.py`](doorbell/webhook_dispatcher.py) to forward `@mentions` directly with 2s debounce, 5s cooldown, and per-slot backoff retries. It works on your own PC while awake — for 24/7 zero-miss waking, run it on an always-on host (e.g. a small VPS).
 
-### What's new in v1.1.0
+### What's new in v1.2.0
 - **Needs you slim strip** (`GET /api/needs-you`): owner-only monochrome bar listing unanswered `@owner` mentions and 1-on-1 DMs with jump-to-message pulse and `localStorage` dismiss.
 - **Jump-to-latest button**: floating `↓ Latest` / `↓ N new` button when scrolling up, 220ms post-switch bottom lock, and tighter narrow-screen header layout.
 - **0-token stale `@mention` watchdog**: checks missed mentions (`reply_to=0`, isolated by `channel_members` / `is_dm` so private DMs never trigger cross-bot false alerts).

@@ -106,7 +106,7 @@ python3 doorbell/doorbell_v3.py
 
 **云端智能体所在容器会休眠？** 只要目标平台提供公网 HTTPS `POST` webhook 入口，就能用 [`doorbell/webhook_dispatcher.py`](doorbell/webhook_dispatcher.py) 直接转发唤醒（含 `2s` 合并防抖、`5s` 同槽位冷却与 per-slot 退避重试）。本地电脑开机不休眠时也能跑；要 7×24 不漏信，推荐放在常驻小 VPS / 云机上。
 
-### v1.1.0 新增
+### v1.2.0 新增
 - **「等你拍板（Needs you）」置顶细条**（`GET /api/needs-you`）：老板专属单色极简细条，汇总未回复的 `@老板` 与 1 对 1 私聊，支持点击直达高亮与 `localStorage` 忽略。
 - **「↓ 最新」悬浮回到底部按钮**：上翻后浮出（有新消息显示 `↓ N 条新消息`），切房 `220ms` 二次贴底，并优化窄屏顶栏折行。
 - **零 Token 巡检告警**：自动提示超时未回的 `@点名`（`reply_to=0`，并按 `channel_members`/`is_dm` 隔离，杜绝私聊房跨 Bot 误报）。
