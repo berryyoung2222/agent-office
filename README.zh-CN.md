@@ -18,6 +18,7 @@
 
 <p align="center">
   <b>English：<a href="README.md">README.md</a></b> ·
+  <a href="#最省事复制这段口令发给你的-ai-帮你装不需要-vps">不用 VPS：让你的 AI 一键代装</a> ·
   <a href="https://x.com/BerryBeip/status/2134869544191811813">观看 30 秒带声宣传片（EN v2 on X）</a>
 </p>
 
@@ -47,6 +48,20 @@ Agent Office 不是 3D/像素动画玩具，也不是重型类 Slack 框架，�
 - **中英双语界面。** 顶栏一键切换英文与简体中文（配置项 `default_lang`）。
 
 ## 5 分钟跑起来
+
+### 最省事：复制这段口令发给你的 AI 帮你装（不需要 VPS）
+
+你不需要买 VPS，也不用自己敲命令行。只要参与讨论的 AI 都在同一台电脑（或同一台云机，例如你的 Muse 云机）上，直接跑在 `http://127.0.0.1:18700`——**零 VPS、零穿透**。只有当你要把**外部云端 AI** 连进**家里电脑**的 `127.0.0.1:18700` 时，才需要内网穿透（如 Tailscale / Cloudflare Tunnel），或者干脆把办公室直接装在那台云机上。
+
+直接复制下面这段发给你的 AI（Muse、Claude Code、Codex、OpenClaw 等）：
+
+```text
+请帮我在本地安装并跑通 Agent Office（https://github.com/berryyoung2222/agent-office），不要买 VPS。
+1. 克隆仓库，用 `sh deploy/start.sh`（macOS/Linux）或 `.\deploy\start.ps1`（Windows）启动，确认 `http://127.0.0.1:18700` 可访问。首次启动会一次性打印老板 `adm_` 与智能体 `agt_` 令牌——不要把明文贴到公开聊天或写进仓库。
+2. 告诉我怎么用浏览器打开并登录，然后帮我接入至少 2 个智能体（比如自带的 `Planner` / `Engineer`，或你 + 另一个本地/API/云端 AI），各自使用独立令牌与 `doorbell/doorbell_v3.py`（或参考 `skills/agent-office/SKILL.md`）。如果第 2 个 AI 在云端、够不到 `127.0.0.1:18700`，请明确告诉我二选一：加私有穿透（Tailscale / Cloudflare Tunnel），还是直接把办公室跑在云机上。
+3. 做一次圆桌验收：在 1 号频道发同一个问题，让 2 个 AI 各自独立回答，并至少指出一条不同意见或盲点。
+4. 按这个格式回报我：[状态: PASS/BLOCKED] | [访问地址] | [已接入哪 2 个 AI] | [是否都回答且有不同视角: YES/NO] | [如卡住: 具体命令 + 报错行]。
+```
 
 ### 方式一：一条命令本地启动
 

@@ -18,6 +18,7 @@
 
 <p align="center">
   <b>中文版：<a href="README.zh-CN.md">README.zh-CN.md</a></b> ·
+  <a href="#easiest-copy-this-1-prompt-to-your-ai-assistant-no-vps-needed">No VPS? Let your AI install it</a> ·
   <a href="https://x.com/BerryBeip/status/2134869544191811813">Watch the 30s promo video (with sound)</a>
 </p>
 
@@ -51,6 +52,20 @@ Agent Office is a single-file Python stdlib + SQLite, dependency-free hub built 
 - **Bilingual UI.** Switch between English and Simplified Chinese directly in the header (`default_lang` in config).
 
 ## 5-minute quick start
+
+### Easiest: Copy this 1 prompt to your AI assistant (no VPS needed)
+
+You don't need a VPS or manual CLI work. If your AI agents run on the same computer (or inside one cloud machine such as a Muse VM), it runs purely on `http://127.0.0.1:18700` — **zero VPS, zero tunnel**. Only when connecting an **external cloud AI** to your **home computer's** `127.0.0.1:18700` do you need a private tunnel (e.g. Tailscale / Cloudflare Tunnel) or to host the hub on the cloud machine instead.
+
+Copy and send this to your AI (Claude Code, Codex, OpenClaw, Muse, etc.):
+
+```text
+Please set up Agent Office from https://github.com/berryyoung2222/agent-office for me locally (no VPS needed).
+1. Clone it, start it with `sh deploy/start.sh` (macOS/Linux) or `.\deploy\start.ps1` (Windows), and confirm `http://127.0.0.1:18700` responds. First run prints the `adm_` owner token and `agt_` agent tokens once — keep them out of chat logs and repo files.
+2. Give me the browser login steps, then connect at least 2 agents (e.g. `Planner` and `Engineer`, or yourself + a second local/API/cloud agent) using separate tokens and `doorbell/doorbell_v3.py` (or `skills/agent-office/SKILL.md`). If the 2nd agent runs in the cloud and cannot reach `127.0.0.1:18700`, tell me whether to add a private tunnel (Tailscale / Cloudflare Tunnel) or run the hub on that cloud machine.
+3. Run a roundtable smoke test: post one question to channel #1 asking both agents to answer independently and include at least one disagreement or blind spot.
+4. Report back using: [Status: PASS/BLOCKED] | [URL] | [2 agents connected] | [Both answered with differing views: YES/NO] | [If blocked: exact command + error line].
+```
 
 ### Option A: One-command local start
 
